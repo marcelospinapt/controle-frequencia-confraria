@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Confraria Controle de Frequência</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f7f7f7;
+      color: #222;
+    }
+    header {
+      background: #b80000;
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    header h2 {
+      margin: 4px 0 0;
+      font-size: 16px;
+      font-weight: normal;
+    }
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .card h3 {
+      margin-top: 0;
+      color: #b80000;
+    }
+    label {
+      display: block;
+      margin: 4px 0;
+      font-size: 14px;
+    }
+    input[type="text"],
+    select,
+    input[type="month"],
+    input[type="date"] {
+      width: 100%;
+      padding: 8px;
+      margin: 4px 0 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    button {
+      background: #b80000;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    button:hover {
+      background: #8c0000;
+    }
+    .secondary {
+      background: #555;
+    }
+    .secondary:hover {
+      background: #333;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 4px 6px;
+      text-align: left;
+    }
+    th {
+      background: #f0f0f0;
+    }
+    .small {
+      font-size: 12px;
+      color: #555;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .col-half {
+      flex: 1 1 300px;
+    }
+    @media print {
+      header {
+        background: #000;
+      }
+      button {
+        display: none;
+      }
+      body {
+        background: #fff;
+      }
+      .card {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Associação Cultural Confraria do Samba</h1>
+    <h2>Confraria Controle de Frequência</h2>
+  </header>
+  <main>
+    <div class="card">
+      <p><strong>Instruções:</strong> Esta é uma versão web simples. Os dados ficam salvos neste navegador (localStorage). Use o mesmo computador/celular para manter o histórico. Para gerar PDF mensal, use o botão de relatório e, no navegador, imprima em PDF.</p>
+    </div>
+
+    <div class="card">
+      <h3>1. Modalidades cadastradas</h3>
+      <p class="small">As modalidades abaixo são fixas neste sistema.</p>
+      <ul id="listaModalidades"></ul>
+    </div>
+
+    <div class="card">
+      <h3>2. Cadastro de alunos</h3>
+      <div class="row">
+        <div class="col-half">
+          <label for="nomeAluno">Nome do aluno</label>
+          <input type="text" id="nomeAluno" placeholder="Digite o nome completo do aluno" />
+        </div>
+        <div class="col-half">
+          <label for="modalidadeAluno">Modalidade</label>
+          <select id="modalidadeAluno"></select>
+        </div>
+      </div>
+      <button id="btnAdicionarAluno">Adicionar aluno</button>
+      <p class="small">Os alunos cadastrados ficam salvos neste navegador.</p>
+      <h4>Alunos cadastrados por modalidade</h4>
+      <label for="filtroModalidadeAlunos">Filtrar por modalidade</label>
+      <select id="filtroModalidadeAlunos"></select>
+      <table id="tabelaAlunos">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nome</th>
+            <th>Modalidade</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>3. Registro de frequência</h3>
+      <div class="row">
+        <div class="col-half">
+          <label for="dataFrequencia">Data da aula</label>
+          <input type="date" id="dataFrequencia" />
+        </div>
+        <div class="col-half">
+          <label for="modalidadeFrequencia">Modalidade</label>
+          <select id="modalidadeFrequencia"></select>
+        </div>
+      </div>
+      <button id="btnCarregarChamada">Carregar chamada do dia</button>
+      <p class="small">Marque Presente (P) ou deixe em branco para falta (ou use outra legenda, se desejar).</p>
+      <table id="tabelaFrequencia">
+        <thead>
+          <tr>
+            <th>Aluno</th>
+            <th>Presença (P/F)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>4. Relatório mensal por modalidade</h3>
+      <div class="row">
+        <div class="col-half">
+          <label for="mesRelatorio">Mês/Ano</label>
+          <input type="month" id="mesRelatorio" />
+        </div>
+        <div class="col-half">
+          <label for="modalidadeRelatorio">Modalidade</label>
+          <select id="modalidadeRelatorio"></select>
+        </div>
+      </div>
+      <button id="btnGerarRelatorio">Gerar relatório mensal (imprimir/Salvar em PDF)</button>
+      <p class="small">Ao clicar, será aberta uma nova janela com a grade mensal (1 a 31) dos alunos daquela modalidade. Use o comando de impressão do navegador (Ctrl+P) e escolha "Salvar como PDF".</p>
+    </div>
+  </main>
+  <script>
+    // Modalidades fixas
+    const modalidades = [
+      "Capoeira",
+      "Teatro",
+      "Tênis de Mesa",
+      "Natação",
+      "Skate",
+      "Hip hop",
+      "Balé",
+      "Musicalidade",
+      "Futebol",
+      "Vôlei",
+      "Basquete"
+    ];
+
+    // LocalStorage keys
+    const STORAGE_ALUNOS = "confraria_alunos";
+    const STORAGE_FREQ = "confraria_frequencia";
+
+    // Dados em memória
+    let alunos = [];
+    let frequencia = {}; // chave: data|modalidade|nomeAluno -> "P" (ou outro)
+
+    function carregarDados() {
+      const alunosStr = localStorage.getItem(STORAGE_ALUNOS);
+      if (alunosStr) {
+        try {
+          alunos = JSON.parse(alunosStr);
+        } catch (e) {
+          alunos = [];
+        }
+      }
+      const freqStr = localStorage.getItem(STORAGE_FREQ);
+      if (freqStr) {
+        try {
+          frequencia = JSON.parse(freqStr);
+        } catch (e) {
+          frequencia = {};
+        }
+      }
+    }
+
+    function salvarAlunos() {
+      localStorage.setItem(STORAGE_ALUNOS, JSON.stringify(alunos));
+    }
+
+    function salvarFrequencia() {
+      localStorage.setItem(STORAGE_FREQ, JSON.stringify(frequencia));
+    }
+    function preencherListasModalidades() {
+      const listaModalidades = document.getElementById("listaModalidades");
+      const selModalidadeAluno = document.getElementById("modalidadeAluno");
+      const selFiltroAlunos = document.getElementById("filtroModalidadeAlunos");
+      const selFreq = document.getElementById("modalidadeFrequencia");
+      const selRel = document.getElementById("modalidadeRelatorio");
+
+      listaModalidades.innerHTML = "";
+      selModalidadeAluno.innerHTML = "";
+      selFiltroAlunos.innerHTML = "";
+      selFreq.innerHTML = "";
+      selRel.innerHTML = "";
+
+      modalidades.forEach((m) => {
+        // Lista visual
+        const li = document.createElement("li");
+        li.textContent = m;
+        listaModalidades.appendChild(li);
+
+        // Cadastro aluno
+        const opt1 = document.createElement("option");
+        opt1.value = m;
+        opt1.textContent = m;
+        selModalidadeAluno.appendChild(opt1);
+
+        // Filtro alunos
+        const opt2 = document.createElement("option");
+        opt2.value = m;
+        opt2.textContent = m;
+        selFiltroAlunos.appendChild(opt2);
+
+        // Frequência
+        const opt3 = document.createElement("option");
+        opt3.value = m;
+        opt3.textContent = m;
+        selFreq.appendChild(opt3);
+
+        // Relatório
+        const opt4 = document.createElement("option");
+        opt4.value = m;
+        opt4.textContent = m;
+        selRel.appendChild(opt4);
+      });
+
+      // Adiciona opção "Todas" no filtro de alunos
+      const selFiltro = document.getElementById("filtroModalidadeAlunos");
+      const optTodas = document.createElement("option");
+      optTodas.value = "";
+      optTodas.textContent = "Todas as modalidades";
+      selFiltro.insertBefore(optTodas, selFiltro.firstChild);
+      selFiltro.value = "";
+    }
+
+    function atualizarTabelaAlunos() {
+      const corpo = document.querySelector("#tabelaAlunos tbody");
+      const filtro = document.getElementById("filtroModalidadeAlunos").value;
+      corpo.innerHTML = "";
+      const lista = alunos
+        .filter(a => !filtro || a.modalidade === filtro)
+        .sort((a, b) => a.nome.localeCompare(b.nome));
+      lista.forEach((aluno, index) => {
+        const tr = document.createElement("tr");
+        const tdIdx = document.createElement("td");
+        const tdNome = document.createElement("td");
+        const tdMod = document.createElement("td");
+        tdIdx.textContent = index + 1;
+        tdNome.textContent = aluno.nome;
+        tdMod.textContent = aluno.modalidade;
+        tr.appendChild(tdIdx);
+        tr.appendChild(tdNome);
+        tr.appendChild(tdMod);
+        corpo.appendChild(tr);
+      });
+    }
+
+    function chaveFreq(dataISO, modalidade, nomeAluno) {
+      return dataISO + "|" + modalidade + "|" + nomeAluno;
+    }
+    function carregarChamada() {
+      const dataEl = document.getElementById("dataFrequencia");
+      const modEl = document.getElementById("modalidadeFrequencia");
+      const data = dataEl.value;
+      const modalidade = modEl.value;
+      const corpo = document.querySelector("#tabelaFrequencia tbody");
+      corpo.innerHTML = "";
+
+      if (!data || !modalidade) {
+        alert("Selecione a data e a modalidade.");
+        return;
+      }
+
+      const lista = alunos
+        .filter(a => a.modalidade === modalidade)
+        .sort((a, b) => a.nome.localeCompare(b.nome));
+
+      if (lista.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 2;
+        td.textContent = "Nenhum aluno cadastrado nesta modalidade.";
+        tr.appendChild(td);
+        corpo.appendChild(tr);
+        return;
+      }
+
+      lista.forEach(aluno => {
+        const tr = document.createElement("tr");
+        const tdNome = document.createElement("td");
+        const tdPresenca = document.createElement("td");
+
+        tdNome.textContent = aluno.nome;
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 1;
+        input.style.width = "40px";
+        const chave = chaveFreq(data, modalidade, aluno.nome);
+        if (frequencia[chave]) {
+          input.value = frequencia[chave];
+        }
+
+        input.addEventListener("input", () => {
+          const valor = input.value.trim().toUpperCase();
+          if (!valor) {
+            delete frequencia[chave];
+          } else {
+            frequencia[chave] = valor;
+          }
+          salvarFrequencia();
+        });
+
+        tdPresenca.appendChild(input);
+        tr.appendChild(tdNome);
+        tr.appendChild(tdPresenca);
+        corpo.appendChild(tr);
+      });
+    }
+
+    function gerarRelatorioMensal() {
+      const mesEl = document.getElementById("mesRelatorio");
+      const modEl = document.getElementById("modalidadeRelatorio");
+      const mesValor = mesEl.value;
+      const modalidade = modEl.value;
+
+      if (!mesValor || !modalidade) {
+        alert("Selecione o mês/ano e a modalidade.");
+        return;
+      }
+
+      const [anoStr, mesStr] = mesValor.split("-");
+      const ano = parseInt(anoStr, 10);
+      const mes = parseInt(mesStr, 10);
+
+      // Descobre quantos dias tem o mês
+      const ultimoDia = new Date(ano, mes, 0).getDate();
+
+      const listaAlunos = alunos
+        .filter(a => a.modalidade === modalidade)
+        .sort((a, b) => a.nome.localeCompare(b.nome));
+
+      if (listaAlunos.length === 0) {
+        alert("Não há alunos cadastrados nesta modalidade.");
+        return;
+      }
+
+      let html = "";
+      html += "<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'>";
+      html += "<title>Relatório Mensal - " + modalidade + "</title>";
+      html += "<style>body{font-family:Arial,Helvetica,sans-serif;} table{border-collapse:collapse;width:100%;font-size:11px;} th,td{border:1px solid #999;padding:2px 4px;text-align:center;} th.aluno, td.aluno{text-align:left;} h1,h2,p{margin:4px 0;} .small{font-size:11px;color:#555;}</style>";
+      html += "</head><body>";
+      html += "<h1>Associação Cultural Confraria do Samba</h1>";
+      html += "<h2>Controle de Frequência - Relatório Mensal</h2>";
+      html += "<p><strong>Modalidade:</strong> " + modalidade + "</p>";
+      html += "<p><strong>Mês/Ano:</strong> " + mesStr.padStart(2,"0") + "/" + ano + "</p>";
+      html += "<p class='small'>Legenda sugerida: P = Presente | F = Falta | A = Atestado | O = Outros.</p>";
+      html += "<table><thead><tr><th class='aluno'>Aluno</th>";
+      for (let dia = 1; dia <= ultimoDia; dia++) {
+        html += "<th>" + dia + "</th>";
+      }
+      html += "</tr></thead><tbody>";
+
+      for (const aluno of listaAlunos) {
+        html += "<tr><td class='aluno'>" + aluno.nome + "</td>";
+        for (let dia = 1; dia <= ultimoDia; dia++) {
+          const dataISO = new Date(ano, mes - 1, dia).toISOString().slice(0,10);
+          const chave = chaveFreq(dataISO, modalidade, aluno.nome);
+          const valor = frequencia[chave] || "";
+          html += "<td>" + valor + "</td>";
+        }
+        html += "</tr>";
+      }
+
+      html += "</tbody></table>";
+      html += "<p class='small'>Gerado pelo sistema Confraria Controle de Frequência (versão web).</p>";
+      html += "</body></html>";
+
+      const win = window.open("", "_blank");
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      carregarDados();
+      preencherListasModalidades();
+      atualizarTabelaAlunos();
+
+      document
+        .getElementById("btnAdicionarAluno")
+        .addEventListener("click", () => {
+          const nome = document.getElementById("nomeAluno").value.trim();
+          const modalidade = document.getElementById("modalidadeAluno").value;
+          if (!nome) {
+            alert("Digite o nome do aluno.");
+            return;
+          }
+          alunos.push({ nome, modalidade });
+          salvarAlunos();
+          document.getElementById("nomeAluno").value = "";
+          atualizarTabelaAlunos();
+        });
+
+      document
+        .getElementById("filtroModalidadeAlunos")
+        .addEventListener("change", atualizarTabelaAlunos);
+
+      document
+        .getElementById("btnCarregarChamada")
+        .addEventListener("click", carregarChamada);
+
+      document
+        .getElementById("btnGerarRelatorio")
+        .addEventListener("click", gerarRelatorioMensal);
+
+      // Define mês atual no campo de relatório
+      const mesRel = document.getElementById("mesRelatorio");
+      const hoje = new Date();
+      const ano = hoje.getFullYear();
+      const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+      mesRel.value = ano + "-" + mes;
+
+      // Define data de hoje na frequência
+      const dataFreq = document.getElementById("dataFrequencia");
+      dataFreq.value = hoje.toISOString().slice(0,10);
+    });
+  </script>
+</body>
+</html>
